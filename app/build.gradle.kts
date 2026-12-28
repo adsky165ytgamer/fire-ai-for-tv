@@ -37,12 +37,22 @@ android {
     buildFeatures { compose = true }
 
     signingConfigs {
+        create("debugConfig") {
+            storeFile = file("${rootDir}/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         create("release") {
             storeFile = file(System.getenv("FIRE_AI_KEYSTORE") ?: "/home/ubuntu/fire-ai-for-tv-keys/fire-ai-release.jks")
             storePassword = System.getenv("FIRE_AI_KEYSTORE_PASSWORD") ?: ""
             keyAlias = "fire-ai-release"
             keyPassword = System.getenv("FIRE_AI_KEYSTORE_PASSWORD") ?: ""
         }
+    }
+
+    buildTypes.getByName("debug") {
+        signingConfig = signingConfigs.getByName("debugConfig")
     }
 
     buildTypes.getByName("release") {
