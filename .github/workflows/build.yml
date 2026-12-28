@@ -1,8 +1,12 @@
-name: Build debug APK
+name: Build and publish APK
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -15,14 +19,38 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Install Android SDK Platform 37.0
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" || true
+          fi
+
+      - name: Ensure debug keystore exists for sideload signing
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.3.1
 
-      - name: Assemble debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Assemble R8 release APK
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Copy APK with release filename
+        run: cp app/build/outputs/apk/release/app-release.apk FireAI-TV-BYOK-v2.0.0.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AndroidTVAI-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: FireAI-TV-BYOK-v2.0.0
+          path: FireAI-TV-BYOK-v2.0.0.apk
+
+      - name: Attach APK to GitHub Release v2.0.0-byok
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v2.0.0-byok FireAI-TV-BYOK-v2.0.0.apk --clobber
