@@ -1,8 +1,9 @@
 package Com.fire_AI.`in`.data
 
+import com.fireai.core.network.LowRamHttp
+import com.fireai.core.network.SseLineReader
 import java.io.IOException
 import java.net.SocketTimeoutException
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -42,11 +43,7 @@ sealed class GeminiError(message: String) : Exception(message) {
  * x-goog-api-key header, never in the URL, and is never logged.
  */
 class GeminiClient(
-    private val http: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS) // max silence between streamed chunks
-        .build(),
+    private val http: OkHttpClient = LowRamHttp.createClient(),
 ) {
 
     /** Real server-sent-event streaming: each emitted String is newly arrived text. */
@@ -62,7 +59,7 @@ class GeminiClient(
                 var gotText = false
                 var finish: String? = null
                 while (true) {
-                    val line = (try { source.readUtf8Line() } catch (e: IOException) { throw mapIo(e, call) }) ?: break
+                    val line = (try { SseLineReader.readLineBounded(source) } catch (e: IOException) { throw mapIo(e, call) }) ?: break
                     if (!line.startsWith("data:")) continue
                     val payload = line.removePrefix("data:").trim()
                     if (payload.isEmpty() || payload == "[DONE]") continue

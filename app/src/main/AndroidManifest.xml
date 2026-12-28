@@ -13,6 +13,9 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
     <uses-feature
+        android:name="android.hardware.faketouch"
+        android:required="false" />
+    <uses-feature
         android:name="android.hardware.microphone"
         android:required="false" />
 
@@ -24,6 +27,7 @@
     </queries>
 
     <application
+        android:name=".FireAiTvApplication"
         android:allowBackup="false"
         android:banner="@drawable/banner"
         android:hardwareAccelerated="true"

@@ -26,6 +26,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import Com.fire_AI.`in`.ui.components.LocalShowFocus
+import com.fireai.tv.input.handleMediaKey
 
 enum class Screen { Chat, History, Models, Settings }
 
@@ -61,7 +62,15 @@ fun FireAiApp(chatVm: ChatViewModel, settingsVm: SettingsViewModel, isTv: Boolea
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .onPreviewKeyEvent { showFocus = true; false }
+                    .onPreviewKeyEvent { event ->
+                        showFocus = true
+                        handleMediaKey(
+                            event = event,
+                            isStreaming = chat.isStreaming,
+                            onStopStream = chatVm::stop,
+                            onToggleVoice = { /* handled inside InputArea when focused */ },
+                        )
+                    }
                     .pointerInput(Unit) {
                         awaitPointerEventScope {
                             while (true) {
@@ -78,6 +87,7 @@ fun FireAiApp(chatVm: ChatViewModel, settingsVm: SettingsViewModel, isTv: Boolea
                 when (screen) {
                     Screen.Chat -> ChatScreen(
                         state = chat,
+                        streamTailFlow = chatVm.streamTail,
                         isTv = isTv,
                         useFireKeyboard = useFireKeyboard,
                         autoSendVoice = settings.autoSendVoice,

@@ -60,12 +60,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import Com.fire_AI.`in`.data.Author
 import Com.fire_AI.`in`.data.ChatMessage
 import Com.fire_AI.`in`.ui.components.MarkdownText
 import Com.fire_AI.`in`.ui.components.TextEntry
 import Com.fire_AI.`in`.ui.components.focusRing
 import Com.fire_AI.`in`.ui.components.rememberVoiceInput
+import com.fireai.core.model.StreamTail
+import com.fireai.tv.input.pointerWheelScroll
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 private val PillShape = RoundedCornerShape(50)
@@ -77,6 +81,7 @@ private val PillShape = RoundedCornerShape(50)
 @Composable
 fun ChatScreen(
     state: ChatUiState,
+    streamTailFlow: StateFlow<StreamTail>,
     isTv: Boolean,
     useFireKeyboard: Boolean,
     autoSendVoice: Boolean,
@@ -109,6 +114,7 @@ fun ChatScreen(
         ) {
             ConversationPane(
                 state = state,
+                streamTailFlow = streamTailFlow,
                 keyboardOpen = kbOpen,
                 onOpenSettings = onOpenSettings,
                 onOpenModels = onOpenModels,
@@ -184,6 +190,7 @@ private fun RailButton(label: String, minHeight: androidx.compose.ui.unit.Dp, on
 @Composable
 private fun ConversationPane(
     state: ChatUiState,
+    streamTailFlow: StateFlow<StreamTail>,
     keyboardOpen: Boolean,
     onOpenSettings: () -> Unit,
     onOpenModels: () -> Unit,
@@ -205,15 +212,14 @@ private fun ConversationPane(
     LaunchedEffect(keyboardOpen, imeVisible) {
         if (lastIndex >= 0) listState.scrollToItem(lastIndex)
     }
-    // Follow the stream, but only while the reader is already at the bottom.
-    LaunchedEffect(state.streamingText.length / 60) {
-        if (state.isStreaming && listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index == lastIndex) {
-            listState.scrollBy(10_000f)
-        }
-    }
 
     Surface(
         modifier = modifier
+            .pointerWheelScroll(
+                onScrollDeltaPx = { deltaPx ->
+                    scope.launch { listState.scrollBy(deltaPx) }
+                },
+            )
             .onPreviewKeyEvent { e ->
                 // D-pad up/down scrolls the conversation; at either end, focus moves on.
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -270,10 +276,37 @@ private fun ConversationPane(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 items(state.messages, key = { it.id }) { MessageBubble(it) }
-                if (state.isStreaming) item(key = "streaming") { StreamingBubble(state.streamingText) }
+                if (state.isStreaming) {
+                    item(key = "streaming") {
+                        StreamingTailItem(
+                            streamTailFlow = streamTailFlow,
+                            onTailGrow = {
+                                if (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index == lastIndex) {
+                                    scope.launch { listState.scrollBy(10_000f) }
+                                }
+                            },
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * Isolated collector for the active streaming reply. Only this composable recomposes
+ * when tokens arrive (~12.5 Hz), leaving all completed LazyColumn items untouched.
+ */
+@Composable
+private fun StreamingTailItem(
+    streamTailFlow: StateFlow<StreamTail>,
+    onTailGrow: () -> Unit,
+) {
+    val tail by streamTailFlow.collectAsStateWithLifecycle()
+    LaunchedEffect(tail.text.length / 60) {
+        if (tail.isActive) onTailGrow()
+    }
+    StreamingBubble(tail.text)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

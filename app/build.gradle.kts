@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("com.google.gms.google-services")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -55,8 +54,14 @@ android {
         signingConfig = signingConfigs.getByName("debugConfig")
     }
 
+    val releaseKeystore = file(System.getenv("FIRE_AI_KEYSTORE") ?: "/home/ubuntu/fire-ai-for-tv-keys/fire-ai-release.jks")
+
     buildTypes.getByName("release") {
-        signingConfig = signingConfigs.getByName("release")
+        signingConfig = if (releaseKeystore.exists()) {
+            signingConfigs.getByName("release")
+        } else {
+            signingConfigs.getByName("debugConfig")
+        }
     }
 
     packaging {
@@ -69,7 +74,9 @@ kotlin {
 }
 
 dependencies {
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation(project(":core:model"))
+    implementation(project(":core:network"))
+    implementation(project(":tv-input"))
 
     implementation(platform("androidx.compose:compose-bom:2026.08.00"))
     implementation("androidx.compose.ui:ui")
@@ -80,12 +87,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
-    implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("androidx.credentials:credentials:1.5.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
-    implementation("com.google.android.gms:play-services-auth:21.4.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+    debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
 }

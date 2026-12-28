@@ -14,3 +14,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = "AndroidTVAI"
 include(":app")
+include(":core:model")
+include(":core:network")
+include(":tv-input")

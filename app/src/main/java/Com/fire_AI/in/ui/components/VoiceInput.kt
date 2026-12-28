@@ -65,13 +65,17 @@ class VoiceInput(private val context: Context, private val onFinal: (String) -> 
     }
 
     fun release() {
-        recognizer?.let {
-            it.setRecognitionListener(null)
-            it.destroy()
+        val r = recognizer ?: run {
+            listening = false
+            partial = ""
+            return
         }
         recognizer = null
         listening = false
         partial = ""
+        runCatching { r.cancel() }
+        runCatching { r.setRecognitionListener(null) }
+        runCatching { r.destroy() }
     }
 
     private val listener = object : RecognitionListener {
@@ -110,8 +114,23 @@ class VoiceInput(private val context: Context, private val onFinal: (String) -> 
 @Composable
 fun rememberVoiceInput(onFinal: (String) -> Unit): VoiceInput {
     val context = LocalContext.current.applicationContext
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val latest by rememberUpdatedState(onFinal)
     val voice = remember { VoiceInput(context) { latest(it) } }
-    DisposableEffect(voice) { onDispose { voice.release() } }
+    DisposableEffect(voice, lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            // On Android TV, pressing Home leaves the composition alive; release mic on ON_STOP.
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP ||
+                event == androidx.lifecycle.Lifecycle.Event.ON_DESTROY
+            ) {
+                voice.release()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            voice.release()
+        }
+    }
     return voice
 }
