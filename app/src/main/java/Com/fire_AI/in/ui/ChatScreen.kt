@@ -2,6 +2,7 @@ package Com.fire_AI.`in`.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -21,6 +22,7 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -161,59 +163,126 @@ fun ChatScreen(
         )
     }
 
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        // Left: Zero-network TV App Launcher Grid
-        FocusGroupHost(
-            groupSlot = LauncherSlot,
-            registry = registry,
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-        ) {
-            LauncherPane(
-                apps = state.apps,
-                gridState = gridState,
-                sidekickVisible = sidekickVisible,
-                onToggleSidekick = { sidekickVisible = !sidekickVisible },
-                onLaunchApp = { entry ->
-                    LauncherAppCatalog.resolveLaunchIntent(context, entry.packageName)?.let { intent ->
-                        runCatching { context.startActivity(intent) }
-                    }
-                },
-                onOpenSettings = onOpenSettings,
-            )
+    BoxWithConstraints(modifier = modifier) {
+        val compact = maxWidth < 680.dp
+
+        // On compact portrait phones, Back closes the full-screen Sidekick back to the app grid.
+        BackHandler(enabled = compact && sidekickVisible) {
+            sidekickVisible = false
         }
 
-        // Right: Floating Frosted Sidekick Rail (slide + fade, zero stacked blur)
-        AnimatedVisibility(
-            visible = sidekickVisible,
-            enter = slideInHorizontally(tween(220)) { it / 3 } + fadeIn(tween(180)),
-            exit = slideOutHorizontally(tween(180)) { it / 3 } + fadeOut(tween(150)),
-            modifier = Modifier.width(if (isTv) 440.dp else 340.dp).fillMaxHeight(),
-        ) {
-            FocusGroupHost(
-                groupSlot = SidekickSlot,
-                registry = registry,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                SidekickRail(
-                    state = state,
-                    streamTailFlow = streamTailFlow,
-                    isTv = isTv,
-                    useFireKeyboard = useFireKeyboard,
-                    autoSendVoice = autoSendVoice,
-                    text = text,
-                    onTextChange = { text = it },
-                    kbOpen = kbOpen,
-                    onKbChange = { kbOpen = it },
-                    onSend = onSend,
-                    onStop = onStop,
-                    onNewChat = onNewChat,
-                    onConfirmProposal = { onConfirmProposal(executor) },
-                    onDismissProposal = onDismissProposal,
-                    onOpenHistory = onOpenHistory,
-                    onOpenModels = onOpenModels,
-                    onOpenSettings = onOpenSettings,
-                    onHideSidekick = { sidekickVisible = false },
-                )
+        if (compact) {
+            Box(Modifier.fillMaxSize()) {
+                if (!sidekickVisible) {
+                    FocusGroupHost(
+                        groupSlot = LauncherSlot,
+                        registry = registry,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        LauncherPane(
+                            apps = state.apps,
+                            isTv = isTv,
+                            gridState = gridState,
+                            sidekickVisible = false,
+                            onToggleSidekick = { sidekickVisible = true },
+                            onLaunchApp = { entry ->
+                                LauncherAppCatalog.resolveLaunchIntent(context, entry.packageName)?.let { intent ->
+                                    runCatching { context.startActivity(intent) }
+                                }
+                            },
+                            onOpenSettings = onOpenSettings,
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = sidekickVisible,
+                    enter = slideInHorizontally(tween(220)) { it / 2 } + fadeIn(tween(180)),
+                    exit = slideOutHorizontally(tween(180)) { it / 2 } + fadeOut(tween(150)),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    FocusGroupHost(
+                        groupSlot = SidekickSlot,
+                        registry = registry,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        SidekickRail(
+                            state = state,
+                            streamTailFlow = streamTailFlow,
+                            isTv = isTv,
+                            useFireKeyboard = useFireKeyboard,
+                            autoSendVoice = autoSendVoice,
+                            text = text,
+                            onTextChange = { text = it },
+                            kbOpen = kbOpen,
+                            onKbChange = { kbOpen = it },
+                            onSend = onSend,
+                            onStop = onStop,
+                            onNewChat = onNewChat,
+                            onConfirmProposal = { onConfirmProposal(executor) },
+                            onDismissProposal = onDismissProposal,
+                            onOpenHistory = onOpenHistory,
+                            onOpenModels = onOpenModels,
+                            onOpenSettings = onOpenSettings,
+                            onHideSidekick = { sidekickVisible = false },
+                        )
+                    }
+                }
+            }
+        } else {
+            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                FocusGroupHost(
+                    groupSlot = LauncherSlot,
+                    registry = registry,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
+                    LauncherPane(
+                        apps = state.apps,
+                        isTv = isTv,
+                        gridState = gridState,
+                        sidekickVisible = sidekickVisible,
+                        onToggleSidekick = { sidekickVisible = !sidekickVisible },
+                        onLaunchApp = { entry ->
+                            LauncherAppCatalog.resolveLaunchIntent(context, entry.packageName)?.let { intent ->
+                                runCatching { context.startActivity(intent) }
+                            }
+                        },
+                        onOpenSettings = onOpenSettings,
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = sidekickVisible,
+                    enter = slideInHorizontally(tween(220)) { it / 3 } + fadeIn(tween(180)),
+                    exit = slideOutHorizontally(tween(180)) { it / 3 } + fadeOut(tween(150)),
+                    modifier = Modifier.width(if (isTv) 440.dp else 360.dp).fillMaxHeight(),
+                ) {
+                    FocusGroupHost(
+                        groupSlot = SidekickSlot,
+                        registry = registry,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        SidekickRail(
+                            state = state,
+                            streamTailFlow = streamTailFlow,
+                            isTv = isTv,
+                            useFireKeyboard = useFireKeyboard,
+                            autoSendVoice = autoSendVoice,
+                            text = text,
+                            onTextChange = { text = it },
+                            kbOpen = kbOpen,
+                            onKbChange = { kbOpen = it },
+                            onSend = onSend,
+                            onStop = onStop,
+                            onNewChat = onNewChat,
+                            onConfirmProposal = { onConfirmProposal(executor) },
+                            onDismissProposal = onDismissProposal,
+                            onOpenHistory = onOpenHistory,
+                            onOpenModels = onOpenModels,
+                            onOpenSettings = onOpenSettings,
+                            onHideSidekick = { sidekickVisible = false },
+                        )
+                    }
+                }
             }
         }
     }
@@ -222,6 +291,7 @@ fun ChatScreen(
 @Composable
 private fun LauncherPane(
     apps: List<LauncherAppEntry>,
+    isTv: Boolean,
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     sidekickVisible: Boolean,
     onToggleSidekick: () -> Unit,
@@ -269,7 +339,7 @@ private fun LauncherPane(
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 156.dp),
+                columns = GridCells.Adaptive(minSize = if (isTv) 156.dp else 112.dp),
                 state = gridState,
                 modifier = Modifier
                     .fillMaxSize()

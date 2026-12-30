@@ -1,6 +1,7 @@
 package Com.fire_AI.`in`
 
 import android.app.UiModeManager
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,7 +14,7 @@ import Com.fire_AI.`in`.ui.theme.FireAiTheme
 
 /**
  * Clean BYOK entry point: no Firebase, no Google Sign-In, no remote auth.
- * Users configure their own API key directly in Settings (encrypted via Android Keystore).
+ * Locks sensorLandscape on Android TV while allowing full portrait/landscape rotation on phones/tablets.
  */
 class MainActivity : ComponentActivity() {
     private val chatViewModel: ChatViewModel by viewModels()
@@ -23,6 +24,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val uiMode = getSystemService(UI_MODE_SERVICE) as UiModeManager
         val isTvDevice = uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+        requestedOrientation = if (isTvDevice) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         setContent {
             FireAiTheme(isTv = isTvDevice) {
                 FireAiApp(chatViewModel, settingsViewModel, isTvDevice)
