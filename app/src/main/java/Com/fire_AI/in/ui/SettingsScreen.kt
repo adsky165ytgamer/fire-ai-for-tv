@@ -10,16 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,13 +21,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
+import androidx.tv.material3.Switch
+import androidx.tv.material3.Text
 import Com.fire_AI.`in`.ui.components.TextEntry
+import Com.fire_AI.`in`.ui.components.TvPrimaryButton
+import Com.fire_AI.`in`.ui.components.TvTonalButton
 import Com.fire_AI.`in`.ui.components.detectInputCaps
 import Com.fire_AI.`in`.ui.components.focusRing
 
-private val PillShape = RoundedCornerShape(50)
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -52,7 +47,7 @@ fun SettingsScreen(
     onStreaming: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var keyInput by remember { mutableStateOf("") } // kept out of saved state on purpose
+    var keyInput by remember { mutableStateOf("") }
     var kbOpen by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -63,15 +58,11 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            FilledTonalButton(
-                onClick = onBack,
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.heightIn(min = 56.dp).focusRing(PillShape),
-            ) { Text("Back") }
-            Text("Settings", style = MaterialTheme.typography.headlineLargeEmphasized, color = scheme.onSurface)
+            TvTonalButton(onClick = onBack, modifier = Modifier.heightIn(min = 52.dp)) { Text("Back") }
+            Text("Settings", style = MaterialTheme.typography.headlineLarge, color = scheme.onSurface)
         }
 
-        SettingsCard("Gemini API key") {
+        SettingsCard("Gemini API key (BYOK)") {
             Text(
                 if (state.hasKey) "A key is configured." else "No key yet. Create one in Google AI Studio, then type or paste it here.",
                 style = MaterialTheme.typography.bodyLarge,
@@ -96,23 +87,20 @@ fun SettingsScreen(
                 singleLine = true,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
+                TvPrimaryButton(
                     onClick = { onSaveKey(keyInput); keyInput = "" },
                     enabled = keyInput.isNotBlank(),
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.heightIn(min = 56.dp).focusRing(PillShape),
+                    modifier = Modifier.heightIn(min = 52.dp),
                 ) { Text("Save key") }
-                FilledTonalButton(
+                TvTonalButton(
                     onClick = onTest,
                     enabled = state.hasKey && !state.busy,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.heightIn(min = 56.dp).focusRing(PillShape),
+                    modifier = Modifier.heightIn(min = 52.dp),
                 ) { Text("Test connection") }
-                FilledTonalButton(
+                TvTonalButton(
                     onClick = onClearKey,
                     enabled = state.hasKey,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.heightIn(min = 56.dp).focusRing(PillShape),
+                    modifier = Modifier.heightIn(min = 52.dp),
                 ) { Text("Remove key") }
             }
             state.status?.let {
@@ -123,17 +111,15 @@ fun SettingsScreen(
         SettingsCard("Chat") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("Creativity: ${"%.1f".format(state.temperature)}", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
-                FilledTonalButton(
+                TvTonalButton(
                     onClick = { onTemperature(-0.1f) },
                     enabled = state.temperature > 0f,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.heightIn(min = 52.dp).focusRing(PillShape),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text("Lower") }
-                FilledTonalButton(
+                TvTonalButton(
                     onClick = { onTemperature(0.1f) },
                     enabled = state.temperature < 2f,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.heightIn(min = 52.dp).focusRing(PillShape),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text("Higher") }
             }
             SwitchRow("Show replies as they are written (streaming)", state.streaming, onStreaming)
@@ -147,11 +133,11 @@ fun SettingsScreen(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf("auto" to "Automatic", "fire" to "Fire AI keyboard", "system" to "System keyboard").forEach { (mode, label) ->
-                    val mod = Modifier.heightIn(min = 52.dp).focusRing(PillShape)
+                    val mod = Modifier.heightIn(min = 48.dp)
                     if (state.keyboardMode == mode) {
-                        Button(onClick = { onKeyboardMode(mode) }, shapes = ButtonDefaults.shapes(), modifier = mod) { Text("\u2713  $label") }
+                        TvPrimaryButton(onClick = { onKeyboardMode(mode) }, modifier = mod) { Text("\u2713  $label") }
                     } else {
-                        FilledTonalButton(onClick = { onKeyboardMode(mode) }, shapes = ButtonDefaults.shapes(), modifier = mod) { Text(label) }
+                        TvTonalButton(onClick = { onKeyboardMode(mode) }, modifier = mod) { Text(label) }
                     }
                 }
             }
@@ -165,8 +151,7 @@ fun SettingsScreen(
 
         SettingsCard("Voice typing") {
             Text(
-                "The Mic button turns speech into text you can edit before sending. It needs a speech service on the device, " +
-                    "and many TV boxes without Google services don't have one.",
+                "The Mic button turns speech into text you can edit before sending. It needs a speech service on the device.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = scheme.onSurfaceVariant,
             )
@@ -187,12 +172,10 @@ fun SettingsScreen(
         }
 
         SettingsCard("About and privacy") {
-            Text("Fire AI 0.2", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+            Text("Fire AI TV Launcher (BYOK)", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
             Text(
                 "Your key is encrypted with the Android Keystore and stays on this device. Messages go straight from this " +
-                    "device to Google's Gemini API; there is no other server. A key stored in an app can still be extracted " +
-                    "from a rooted or compromised device, so use a key you can revoke. Usage counts against your Google " +
-                    "account's free quota or billing, and Google may use free-tier content to improve its products.",
+                    "device to Google's Gemini API; there is no other server.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = scheme.onSurfaceVariant,
             )
@@ -219,7 +202,11 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 
 @Composable
 private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             content()

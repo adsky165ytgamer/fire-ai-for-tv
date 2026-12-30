@@ -14,9 +14,15 @@ import Com.fire_AI.`in`.data.GeminiClient
 import Com.fire_AI.`in`.data.GeminiError
 import Com.fire_AI.`in`.data.KeyVault
 import Com.fire_AI.`in`.data.SettingsStore
+import Com.fire_AI.`in`.launcher.LauncherAppCatalog
+import Com.fire_AI.`in`.launcher.LauncherAppEntry
+import Com.fire_AI.`in`.launcher.LauncherToolExecutor
 import com.fireai.core.model.BoundedStreamBuffer
+import com.fireai.core.model.PendingActionProposal
 import com.fireai.core.model.StreamPhase
 import com.fireai.core.model.StreamTail
+import com.fireai.core.model.ToolCallParser
+import com.fireai.core.model.ToolResult
 import com.fireai.core.model.TranscriptLimits
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
@@ -37,6 +43,9 @@ data class ChatUiState(
     val hasKey: Boolean = false,
     val model: String = "",
     val history: List<ConversationSummary> = emptyList(),
+    val apps: List<LauncherAppEntry> = emptyList(),
+    val pendingProposal: PendingActionProposal? = null,
+    val toolStatus: String? = null,
 )
 
 class ChatViewModel(app: Application) : AndroidViewModel(app) {
@@ -61,6 +70,35 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     /** Isolated tail-only stream state so completed LazyColumn items never recompose per token. */
     private val _streamTail = MutableStateFlow(StreamTail())
     val streamTail: StateFlow<StreamTail> = _streamTail.asStateFlow()
+
+    init {
+        refreshApps()
+    }
+
+    fun refreshApps() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val list = runCatching { LauncherAppCatalog.queryInstalledApps(getApplication()) }.getOrDefault(emptyList())
+            _state.update { it.copy(apps = list) }
+        }
+    }
+
+    fun confirmPendingProposal(executor: LauncherToolExecutor) {
+        val proposal = _state.value.pendingProposal ?: return
+        _state.update { it.copy(pendingProposal = null) }
+        val result = executor.execute(proposal.action)
+        val statusMsg = when (result) {
+            is ToolResult.Success -> result.message
+            is ToolResult.FallbackToSettings -> result.message
+            is ToolResult.Denied -> result.reason
+            is ToolResult.Error -> result.message
+            is ToolResult.NeedsConfirmation -> null
+        }
+        _state.update { it.copy(toolStatus = statusMsg) }
+    }
+
+    fun dismissPendingProposal() {
+        _state.update { it.copy(pendingProposal = null, toolStatus = null) }
+    }
 
     /** Call when returning from Models or Settings. */
     fun refreshSettings() {
@@ -231,13 +269,20 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun commit(replyRaw: String, errorText: String?, myEpoch: Int) {
         if (myEpoch != epoch) return
-        val reply = replyRaw.trim()
+        val trimmed = replyRaw.trim()
+        val parsed = if (trimmed.isNotEmpty()) ToolCallParser.parse(trimmed) else null
+        val reply = parsed?.displayText.orEmpty()
+        val proposal = parsed?.actions?.firstOrNull()
         _streamTail.value = StreamTail(epoch = myEpoch, revision = ++tailRevision, text = "", phase = StreamPhase.Idle)
         _state.update { s ->
             var list = s.messages
             if (reply.isNotEmpty()) list = list + msg(Author.Model, reply)
             if (errorText != null) list = list + msg(Author.Model, errorText, isError = true)
-            s.copy(messages = list.takeLast(MAX_MESSAGES), isStreaming = false)
+            s.copy(
+                messages = list.takeLast(MAX_MESSAGES),
+                isStreaming = false,
+                pendingProposal = proposal ?: s.pendingProposal,
+            )
         }
         persist()
     }

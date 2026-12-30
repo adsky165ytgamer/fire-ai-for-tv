@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +23,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import Com.fire_AI.`in`.ui.components.LocalShowFocus
 import com.fireai.tv.input.handleMediaKey
 
@@ -36,7 +37,6 @@ fun FireAiApp(chatVm: ChatViewModel, settingsVm: SettingsViewModel, isTv: Boolea
     val chat by chatVm.state.collectAsStateWithLifecycle()
     val settings by settingsVm.state.collectAsStateWithLifecycle()
 
-    // Focus outlines are for remotes and keyboards: hidden after a touch or mouse press, shown again on the next key press.
     var showFocus by remember { mutableStateOf(isTv) }
 
     val useFireKeyboard = when (settings.keyboardMode) {
@@ -45,12 +45,14 @@ fun FireAiApp(chatVm: ChatViewModel, settingsVm: SettingsViewModel, isTv: Boolea
         else -> isTv
     }
 
-    // Back order: keyboard (handled inside TextEntry) -> rename panel -> sub-screen -> chat -> system.
     BackHandler(enabled = screen != Screen.Chat) { screen = Screen.Chat }
 
     LaunchedEffect(screen) {
         when (screen) {
-            Screen.Chat -> chatVm.refreshSettings()
+            Screen.Chat -> {
+                chatVm.refreshSettings()
+                chatVm.refreshApps()
+            }
             Screen.History -> chatVm.refreshHistory()
             Screen.Models -> settingsVm.loadModelsIfNeeded()
             Screen.Settings -> Unit
@@ -58,7 +60,10 @@ fun FireAiApp(chatVm: ChatViewModel, settingsVm: SettingsViewModel, isTv: Boolea
     }
 
     CompositionLocalProvider(LocalShowFocus provides showFocus) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -68,7 +73,7 @@ fun FireAiApp(chatVm: ChatViewModel, settingsVm: SettingsViewModel, isTv: Boolea
                             event = event,
                             isStreaming = chat.isStreaming,
                             onStopStream = chatVm::stop,
-                            onToggleVoice = { /* handled inside InputArea when focused */ },
+                            onToggleVoice = {},
                         )
                     }
                     .pointerInput(Unit) {
@@ -79,9 +84,8 @@ fun FireAiApp(chatVm: ChatViewModel, settingsVm: SettingsViewModel, isTv: Boolea
                             }
                         }
                     }
-                    // Safe areas without the keyboard: the keyboard inset is applied once, on the chat column only.
                     .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
-                    .padding(if (isTv) 40.dp else 16.dp),
+                    .padding(if (isTv) 28.dp else 14.dp),
             ) {
                 val content = Modifier.fillMaxSize()
                 when (screen) {
@@ -93,9 +97,11 @@ fun FireAiApp(chatVm: ChatViewModel, settingsVm: SettingsViewModel, isTv: Boolea
                         autoSendVoice = settings.autoSendVoice,
                         onSend = chatVm::send,
                         onStop = chatVm::stop,
-                        onRegenerate = chatVm::regenerate,
-                        onClear = chatVm::clearConversation,
                         onNewChat = chatVm::newChat,
+                        onConfirmProposal = chatVm::confirmPendingProposal,
+                        onDismissProposal = chatVm::dismissPendingProposal,
+                        onToggleStreamingSetting = { enabled -> settingsVm.setStreaming(enabled ?: !settings.streaming) },
+                        onToggleAutoSendVoice = { enabled -> settingsVm.setAutoSendVoice(enabled ?: !settings.autoSendVoice) },
                         onOpenHistory = { screen = Screen.History },
                         onOpenModels = { screen = Screen.Models },
                         onOpenSettings = { screen = Screen.Settings },

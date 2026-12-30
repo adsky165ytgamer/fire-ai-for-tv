@@ -54,7 +54,7 @@ class GeminiClient(
         try {
             val response = (try { call.execute() } catch (e: IOException) { throw mapIo(e, call) })
             response.use { r ->
-                if (!r.isSuccessful) throw httpError(r.code, r.body?.string(), model)
+                if (!r.isSuccessful) throw httpError(r.code, r.body?.string(), model, r.header("Retry-After"))
                 val source = r.body?.source() ?: throw GeminiError.Malformed()
                 var gotText = false
                 var finish: String? = null
@@ -137,7 +137,7 @@ class GeminiClient(
             try {
                 val response = (try { call.execute() } catch (e: IOException) { throw mapIo(e, call) })
                 response.use { r ->
-                    if (!r.isSuccessful) throw httpError(r.code, r.body?.string(), model)
+                    if (!r.isSuccessful) throw httpError(r.code, r.body?.string(), model, r.header("Retry-After"))
                     parse(r)
                 }
             } finally {
@@ -197,9 +197,15 @@ class GeminiClient(
         return Chunk(sb.toString(), finish)
     }
 
-    private fun httpError(code: Int, body: String?, model: String?): GeminiError {
+    private fun httpError(code: Int, body: String?, model: String?, retryAfterHeader: String? = null): GeminiError {
         val err = try { JSONObject(body.orEmpty()).optJSONObject("error") } catch (e: JSONException) { null }
-        return apiError(code, err?.optString("status").orEmpty(), err?.optString("message").orEmpty(), model)
+        val status = err?.optString("status").orEmpty()
+        val message = err?.optString("message").orEmpty()
+        if (code == 429 || status == "RESOURCE_EXHAUSTED") {
+            val retryHint = retryAfterHeader?.trim()?.takeIf { it.isNotEmpty() }?.let { " Retry after ${it}s." }.orEmpty()
+            return GeminiError.Other("Rate limit reached (429).$retryHint Switch model in Models or wait before retrying.")
+        }
+        return apiError(code, status, message, model)
     }
 
     private fun apiError(code: Int, status: String, message: String, model: String?): GeminiError = when {
@@ -222,7 +228,9 @@ class GeminiClient(
     companion object {
         const val BASE = "https://generativelanguage.googleapis.com/v1beta"
         const val SYSTEM_PROMPT =
-            "You are a helpful assistant shown on a TV or phone screen. Keep answers clear and compact. " +
-                "You may use Markdown (headings, lists, bold, code blocks, simple tables)."
+            "You are a concise Android TV launcher sidekick. Keep answers short and readable at 10 feet. " +
+                "When the user asks to control the TV or launch an app, you may emit one JSON block: " +
+                "```json\n{\"tool\":\"open_app|close_app|scroll|open_settings|toggle_setting|capture_screen|focus_pane\",...}\n```. " +
+                "Otherwise reply in plain text or compact Markdown."
     }
 }

@@ -9,13 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,15 +18,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import Com.fire_AI.`in`.data.ConversationSummary
 import Com.fire_AI.`in`.ui.components.TextEntry
-import Com.fire_AI.`in`.ui.components.focusRing
+import Com.fire_AI.`in`.ui.components.TvPrimaryButton
+import Com.fire_AI.`in`.ui.components.TvTonalButton
 import java.text.DateFormat
 import java.util.Date
 
-private val PillShape = RoundedCornerShape(50)
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HistoryScreen(
     items: List<ConversationSummary>,
@@ -53,7 +46,6 @@ fun HistoryScreen(
     var kbOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<String?>(null) }
 
-    // Back closes the rename panel before leaving History (the keyboard handles its own Back first).
     BackHandler(enabled = renaming != null) {
         renaming = null
         kbOpen = false
@@ -70,12 +62,8 @@ fun HistoryScreen(
 
     Column(modifier = modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            FilledTonalButton(
-                onClick = onBack,
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.heightIn(min = 56.dp).focusRing(PillShape),
-            ) { Text("Back") }
-            Text("History", style = MaterialTheme.typography.headlineLargeEmphasized, color = scheme.onSurface)
+            TvTonalButton(onClick = onBack, modifier = Modifier.heightIn(min = 52.dp)) { Text("Back") }
+            Text("History", style = MaterialTheme.typography.headlineLarge, color = scheme.onSurface)
         }
 
         if (items.isEmpty()) {
@@ -85,32 +73,30 @@ fun HistoryScreen(
                 items(items, key = { it.id }) { c ->
                     val confirming = confirmDelete == c.id
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Button(
+                        TvPrimaryButton(
                             onClick = { confirmDelete = null; onOpen(c.id) },
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.weight(1f).heightIn(min = 64.dp).focusRing(PillShape),
+                            modifier = Modifier.weight(1f).heightIn(min = 60.dp),
                         ) {
                             Column(Modifier.fillMaxWidth()) {
                                 Text(c.title.ifBlank { "Untitled chat" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(dateFormat.format(Date(c.updatedAt)), style = MaterialTheme.typography.labelMedium)
                             }
                         }
-                        FilledTonalButton(
+                        TvTonalButton(
                             onClick = {
                                 confirmDelete = null
                                 renaming = c
                                 draft = c.title
                             },
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.heightIn(min = 64.dp).focusRing(PillShape),
+                            modifier = Modifier.heightIn(min = 60.dp),
                         ) { Text("Rename") }
-                        Button(
+                        TvPrimaryButton(
                             onClick = {
                                 if (confirming) { confirmDelete = null; onDelete(c.id) } else confirmDelete = c.id
                             },
-                            shapes = ButtonDefaults.shapes(),
-                            colors = ButtonDefaults.buttonColors(containerColor = scheme.errorContainer, contentColor = scheme.onErrorContainer),
-                            modifier = Modifier.heightIn(min = 64.dp).focusRing(PillShape),
+                            containerColor = scheme.errorContainer,
+                            contentColor = scheme.onErrorContainer,
+                            modifier = Modifier.heightIn(min = 60.dp),
                         ) { Text(if (confirming) "Confirm delete" else "Delete") }
                     }
                 }
@@ -132,16 +118,14 @@ fun HistoryScreen(
                     submitLabel = "Save",
                     singleLine = true,
                     trailing = {
-                        Button(
+                        TvPrimaryButton(
                             onClick = ::saveRename,
                             enabled = draft.isNotBlank(),
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.heightIn(min = 56.dp).focusRing(PillShape),
+                            modifier = Modifier.heightIn(min = 52.dp),
                         ) { Text("Save") }
-                        FilledTonalButton(
+                        TvTonalButton(
                             onClick = { renaming = null; kbOpen = false },
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.heightIn(min = 56.dp).focusRing(PillShape),
+                            modifier = Modifier.heightIn(min = 52.dp),
                         ) { Text("Cancel") }
                     },
                 )

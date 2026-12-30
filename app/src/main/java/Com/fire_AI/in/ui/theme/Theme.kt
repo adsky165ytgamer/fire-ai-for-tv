@@ -1,22 +1,17 @@
 package Com.fire_AI.`in`.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Typography
+import androidx.tv.material3.darkColorScheme
 
-// Night slate: deep blue-grey surfaces with a sky-blue primary. TV always uses this.
-private val NightSlate = darkColorScheme(
+/**
+ * Pure Compose for TV (`androidx.tv:tv-material:1.1.0`) theme.
+ * Zero mobile `androidx.compose.material3` imports.
+ */
+private val NightSlateTv = darkColorScheme(
     primary = Color(0xFF9FCAFF),
     onPrimary = Color(0xFF00315B),
     primaryContainer = Color(0xFF1B4A7A),
@@ -37,43 +32,27 @@ private val NightSlate = darkColorScheme(
     onBackground = Color(0xFFE0E2E8),
     surface = Color(0xFF0F1419),
     onSurface = Color(0xFFE0E2E8),
-    surfaceVariant = Color(0xFF42474E),
+    surfaceVariant = Color(0xFF262A31),
     onSurfaceVariant = Color(0xFFC2C7CF),
-    outline = Color(0xFF8C9199),
-    outlineVariant = Color(0xFF42474E),
-    surfaceContainerLowest = Color(0xFF0A0F14),
-    surfaceContainerLow = Color(0xFF171C22),
-    surfaceContainer = Color(0xFF1B2026),
-    surfaceContainerHigh = Color(0xFF262A31),
-    surfaceContainerHighest = Color(0xFF30353B),
+    border = Color(0xFF42474E),
+    borderVariant = Color(0xFF2F353D),
 )
 
-/** Bigger type for 10-foot viewing on a TV; phones keep the standard scale. */
 private fun typographyFor(isTv: Boolean): Typography {
     val base = Typography()
     if (!isTv) return base
     return base.copy(
-        bodyLarge = base.bodyLarge.copy(fontSize = 24.sp, lineHeight = 34.sp),
-        bodyMedium = base.bodyMedium.copy(fontSize = 20.sp, lineHeight = 28.sp),
-        labelLarge = base.labelLarge.copy(fontSize = 20.sp, lineHeight = 26.sp),
-        labelMedium = base.labelMedium.copy(fontSize = 18.sp, lineHeight = 24.sp),
+        bodyLarge = base.bodyLarge.copy(fontSize = 20.sp, lineHeight = 28.sp),
+        bodyMedium = base.bodyMedium.copy(fontSize = 17.sp, lineHeight = 24.sp),
+        labelLarge = base.labelLarge.copy(fontSize = 17.sp, lineHeight = 22.sp),
+        labelMedium = base.labelMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FireAiTheme(isTv: Boolean, content: @Composable () -> Unit) {
-    val dark = isTv || isSystemInDarkTheme()
-    val context = LocalContext.current
-    val colors = when {
-        !isTv && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> NightSlate
-        else -> expressiveLightColorScheme()
-    }
-    MaterialExpressiveTheme(
-        colorScheme = colors,
-        motionScheme = MotionScheme.expressive(),
+    MaterialTheme(
+        colorScheme = NightSlateTv,
         typography = typographyFor(isTv),
         content = content,
     )

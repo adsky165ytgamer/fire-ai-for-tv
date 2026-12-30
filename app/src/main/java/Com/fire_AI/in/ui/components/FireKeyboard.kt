@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -112,7 +112,7 @@ private fun KeyCap(
     val bg = when {
         highlighted -> scheme.primary
         accent -> scheme.primaryContainer
-        else -> scheme.surfaceContainerHighest
+        else -> scheme.surfaceVariant
     }
     val fg = when {
         highlighted -> scheme.onPrimary

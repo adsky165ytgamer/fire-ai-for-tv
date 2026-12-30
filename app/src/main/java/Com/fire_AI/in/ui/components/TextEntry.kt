@@ -17,12 +17,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.SolidColor
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -130,34 +130,42 @@ fun TextEntry(
                     modifier = Modifier.weight(1f),
                 )
             } else {
-                TextField(
-                    value = value,
-                    onValueChange = onValueChange,
+                val scheme = MaterialTheme.colorScheme
+                var fieldFocused by remember { mutableStateOf(false) }
+                Box(
                     modifier = Modifier
                         .weight(1f)
-                        .onPreviewKeyEvent { e -> handlePhysicalKey(e, value, onValueChange, onSubmit, typeChars = false) }
+                        .heightIn(min = if (isTv) 60.dp else 52.dp)
+                        .clip(shape)
+                        .background(if (fieldFocused) scheme.surfaceVariant else scheme.surface)
                         .focusRing(shape)
-                        .focusRequester(inputRequester),
-                    placeholder = { Text(placeholder) },
-                    textStyle = MaterialTheme.typography.bodyLarge,
-                    shape = shape,
-                    singleLine = singleLine,
-                    maxLines = if (singleLine) 1 else 4,
-                    visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text,
-                        autoCorrectEnabled = !secret,
-                        imeAction = ImeAction.Send,
-                    ),
-                    keyboardActions = KeyboardActions(onSend = { onSubmit() }),
-                    colors = TextFieldDefaults.colors(
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
-                )
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (value.isEmpty()) {
+                        Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
+                    }
+                    BasicTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { fieldFocused = it.isFocused }
+                            .onPreviewKeyEvent { e -> handlePhysicalKey(e, value, onValueChange, onSubmit, typeChars = false) }
+                            .focusRequester(inputRequester),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                        cursorBrush = SolidColor(scheme.primary),
+                        singleLine = singleLine,
+                        maxLines = if (singleLine) 1 else 4,
+                        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text,
+                            autoCorrectEnabled = !secret,
+                            imeAction = ImeAction.Send,
+                        ),
+                        keyboardActions = KeyboardActions(onSend = { onSubmit() }),
+                    )
+                }
             }
             trailing()
         }
@@ -204,7 +212,7 @@ private fun FireInputBox(
         modifier = modifier
             .heightIn(min = if (isTv) 64.dp else 56.dp)
             .clip(shape)
-            .background(if (focused) scheme.surfaceContainerHigh else scheme.surfaceContainer)
+            .background(if (focused) scheme.surfaceVariant else scheme.surface)
             .onPreviewKeyEvent { e -> handlePhysicalKey(e, value, onChange, onSubmit, typeChars = true) }
             .focusRing(shape)
             .onFocusChanged { focused = it.isFocused }

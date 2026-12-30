@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.height
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -213,7 +214,7 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
     }
     val colors = MaterialTheme.colorScheme
     val uriHandler = LocalUriHandler.current
-    val inlineColors = remember(colors) { InlineColors(colors.surfaceContainerHighest, colors.onSurface, colors.primary) }
+    val inlineColors = remember(colors) { InlineColors(colors.surfaceVariant, colors.onSurface, colors.primary) }
     val onLink: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -251,7 +252,7 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
                 is MdBlock.Code -> Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium,
-                    color = colors.surfaceContainerLowest,
+                    colors = SurfaceDefaults.colors(containerColor = colors.background),
                 ) {
                     // Wraps instead of scrolling sideways: a D-pad remote can't scroll horizontally.
                     Text(
@@ -273,7 +274,7 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
                         modifier = Modifier.padding(start = 14.dp),
                     )
                 }
-                MdBlock.Rule -> HorizontalDivider(color = colors.outlineVariant)
+                MdBlock.Rule -> Box(Modifier.fillMaxWidth().height(1.dp).background(colors.borderVariant))
             }
         }
     }
@@ -283,7 +284,11 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
 private fun TableBlock(table: MdBlock.Table, colors: InlineColors, onLink: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val columns = table.header.size
-    Surface(shape = MaterialTheme.shapes.medium, color = scheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        colors = SurfaceDefaults.colors(containerColor = scheme.background),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column {
             @Composable
             fun RowOf(cells: List<String>, header: Boolean) {
@@ -300,7 +305,7 @@ private fun TableBlock(table: MdBlock.Table, colors: InlineColors, onLink: (Stri
                 }
             }
             RowOf(table.header, true)
-            HorizontalDivider(color = scheme.outlineVariant)
+            Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.borderVariant))
             table.rows.forEach { RowOf(it, false) }
         }
     }
