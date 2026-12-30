@@ -42,15 +42,15 @@ jobs:
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Copy APK with release filename
-        run: cp app/build/outputs/apk/release/app-release.apk FireAI-TV-BYOK-v2.0.0.apk
+        run: cp app/build/outputs/apk/release/app-release.apk FireAI-TV-Launcher-v3.0.0.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FireAI-TV-BYOK-v2.0.0
-          path: FireAI-TV-BYOK-v2.0.0.apk
+          name: FireAI-TV-Launcher-v3.0.0
+          path: FireAI-TV-Launcher-v3.0.0.apk
 
-      - name: Attach APK to GitHub Release v2.0.0-byok
+      - name: Attach APK to GitHub Release v3.0.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v2.0.0-byok FireAI-TV-BYOK-v2.0.0.apk --clobber
+          gh release upload v3.0.0 FireAI-TV-Launcher-v3.0.0.apk --clobber
