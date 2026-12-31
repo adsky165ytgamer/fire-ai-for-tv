@@ -26,6 +26,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
@@ -100,7 +101,9 @@ fun TvInteractiveSurface(
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.type == PointerEventType.Press && !focused) {
+                        val isMousePress = event.type == PointerEventType.Press &&
+                            event.changes.any { it.type == PointerType.Mouse }
+                        if (isMousePress && !focused) {
                             runCatching { focusRequester.requestFocus() }
                         }
                     }

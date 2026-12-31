@@ -132,6 +132,7 @@ fun TextEntry(
             } else {
                 val scheme = MaterialTheme.colorScheme
                 var fieldFocused by remember { mutableStateOf(false) }
+                val tapInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -139,6 +140,9 @@ fun TextEntry(
                         .clip(shape)
                         .background(if (fieldFocused) scheme.surfaceVariant else scheme.surface)
                         .focusRing(shape)
+                        .clickable(interactionSource = tapInteraction, indication = null) {
+                            runCatching { inputRequester.requestFocus() }
+                        }
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
